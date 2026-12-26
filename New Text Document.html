@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>اختبار إرسال EmailJS</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0d0f12;
+      color: #d4d8dd;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      max-width: 360px;
+    }
+    input[type="file"] { display: none; }
+    .btn {
+      width: 100%;
+      background: #1a1e24;
+      color: #f0f2f5;
+      border: 1px solid #30363f;
+      border-radius: 10px;
+      padding: 14px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #info {
+      font-size: 13px;
+      color: #8b949e;
+      text-align: center;
+      word-break: break-word;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <label class="btn" for="photoInput">اختيار الصور</label>
+    <input id="photoInput" type="file" accept="image/*" multiple />
+    <button id="sendBtn" class="btn" disabled>إرسال التجربة</button>
+    <div id="info">اختر صورة واحدة على الأقل للتجربة.</div>
+  </div>
+
+  <script>
+    const PUBLIC_KEY = "_4-x4T9ah8hXqhaTQ";
+    const SERVICE_ID = "service_e7lqae";
+    const TEMPLATE_ID = "template_35zoolh";
+
+    emailjs.init({ publicKey: PUBLIC_KEY });
+
+    const input = document.getElementById("photoInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const info = document.getElementById("info");
+    let selectedFiles = [];
+
+    input.addEventListener("change", () => {
+      selectedFiles = Array.from(input.files || []);
+      sendBtn.disabled = selectedFiles.length === 0;
+      if (!selectedFiles.length) {
+        info.textContent = "لم يتم اختيار أي صورة.";
+        return;
+      }
+      const totalKB = Math.round(selectedFiles.reduce((s, f) => s + f.size, 0) / 1024);
+      info.textContent = `تم اختيار ${selectedFiles.length} صورة (${totalKB} KB).`;
+    });
+
+    sendBtn.addEventListener("click", async () => {
+      if (!selectedFiles.length) return;
+      sendBtn.disabled = true;
+      info.textContent = "جاري الإرسال...";
+
+      const summary = selectedFiles
+        .map((f) => `${f.name} (${Math.round(f.size / 1024)} KB)`)
+        .join(" | ");
+
+      try {
+        await emailjs.send(SERVICE_ID, TEMPLATE_ID, {
+          title: "اختبار من الهاتف",
+          name: "تجربة ويب",
+          email: "test@example.com",
+          images: summary
+        });
+        info.textContent = "تم إرسال البريد بنجاح. تحقق من صندوق الوارد أو Email History.";
+      } catch (err) {
+        info.textContent = `فشل الإرسال: ${err?.text || err?.message || "خطأ غير معروف"}`;
+        sendBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
